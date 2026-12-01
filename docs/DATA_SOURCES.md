@@ -58,12 +58,12 @@ The adapter rebuilds the flat memmap-backed layout that the rest of the pipeline
 
 ### Weather covariates in the data release and the model release
 
-The public LianderPower data release currently ships 4 Open-Meteo weather variables:
-temperature, wind speed at 100 m, shortwave radiation and direct-normal irradiance. The
-released LianderPowerTransformer-29M model was trained on 17 Open-Meteo variables, listed
-in its [model card](../model_cards/LianderPowerTransformer-29M/MODEL_CARD.md). The
-remaining 13 variables will be added to the data release as soon as possible. Until then
-they can be regenerated from the Open-Meteo historical weather API with
+The public LianderPower data release ships 38 Open-Meteo weather variables, covering
+temperature, wind, precipitation, cloud cover, soil conditions and solar radiation. The
+released LianderPowerTransformer-29M model was trained on 17 of them, listed in its
+[model card](../model_cards/LianderPowerTransformer-29M/MODEL_CARD.md) and selected with
+`subset_features` in its training configuration. Weather for other locations or periods
+can be retrieved from the Open-Meteo historical weather API with
 `src/s4casting/data/preparation/weather.py`.
 
 ## Loading External Data (Optional)

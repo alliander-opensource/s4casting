@@ -109,11 +109,10 @@ evapotranspiration, vapour pressure deficit, wind speed at 100 m, and shortwave,
 diffuse, direct-normal and terrestrial radiation. They were retrieved from the
 [Open-Meteo](https://open-meteo.com/) historical weather API with
 `src/s4casting/data/preparation/weather.py` in the S4Casting repository, and are
-licensed CC BY 4.0 by Open-Meteo. The public LianderPower release currently ships 4 of
-the 17 variables (temperature, wind speed at 100 m, shortwave radiation and direct-normal
-irradiance); the full set used in training will be published at the same location as the
-dataset. Until then, the remaining 13 variables can be regenerated with the script above.
-See Known limitations.
+licensed CC BY 4.0 by Open-Meteo. The public LianderPower release ships 38 Open-Meteo
+variables, covering temperature, wind, precipitation, cloud cover, soil conditions and
+solar radiation; the 17 used in training are a subset of them and are selected with
+`subset_features` in the training configuration.
 
 **Time and location features.** One additional input channel, the unix timestamp, from
 which the model derives time-of-day, day-of-week and day-of-year embeddings. No location
@@ -212,9 +211,10 @@ dynamic, so it runs at other lengths too, but parity was not measured at those.
   reconfiguration, extreme weather, or rapid growth of solar generation and
   electrification beyond what the 2013 to 2024 history contains.
 - **Weather inputs.** The model was trained on 17 weather variables. Running it with
-  only the 4 variables in the current public LianderPower release is within what the
-  covariate dropout exposed it to, but forecast quality in that setting has not been
-  evaluated separately. Weather forecast error is not modelled either: if forecasts
+  fewer of them is within what the covariate dropout exposed it to, but forecast
+  quality in that setting has not been evaluated separately. The other 21 variables in
+  the public LianderPower release were not seen in training and cannot be used as
+  inputs. Weather forecast error is not modelled either: if forecasts
   rather than observations are supplied for the horizon, their error propagates into
   the load forecast.
 - **Geometry.** Inputs must be at one of the six trained sampling rates, and the

@@ -105,11 +105,10 @@ provides and which it does not, because that gap is a known limitation below. --
 **Measurements.** <MEASUREMENTS>
 
 <!-- Covariates: list every variable the model was trained on and say which of them the
-public dataset release ships. Where the public release ships fewer variables than the
-model uses (LianderPower publishes 4 of the 17 Open-Meteo variables), say so, name the
+public dataset release ships (LianderPower publishes 38 Open-Meteo variables). Name the
 source and the retrieval code (src/s4casting/data/preparation/weather.py for
-Open-Meteo) and its licence, and note that the full covariate set used in training will
-be released alongside the dataset, at the same location as the public release. -->
+Open-Meteo) and its licence. Where the model uses a variable the public release does
+not ship, say so and say how to obtain it. -->
 
 **Covariates.** <COVARIATES>
 

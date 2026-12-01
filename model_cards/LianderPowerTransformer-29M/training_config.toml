@@ -112,11 +112,11 @@ location = "data/LianderPower/"
 loader = "croissant"
 
 # 17 Open-Meteo variables matched to each measurement location by nearest neighbour.
-# The public LianderPower release ships 4 of them; the full set used here will be
-# published at the same location as the dataset.
+# The public LianderPower release ships 38 Open-Meteo variables; these 17 are the subset
+# the model was trained on.
 [io.features.weather]
-location = "data/weather_test_cov.json"
-loader = "parquet"
+location = "data/LianderPower/"
+loader = "croissant"
 nearest_neighbor = true
 subset_features = [
     "temperature_2m",
