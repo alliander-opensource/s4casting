@@ -56,6 +56,16 @@ weather = load_weather_from_croissant(Path("data/LianderPower"))
 
 The adapter rebuilds the flat memmap-backed layout that the rest of the pipeline expects (`NumpyData`, `IntervalDataset`, `TimeseriesDataset`), so downstream code runs unchanged.
 
+### Weather covariates in the data release and the model release
+
+The public LianderPower data release ships 38 Open-Meteo weather variables, covering
+temperature, wind, precipitation, cloud cover, soil conditions and solar radiation. The
+released LianderPowerTransformer-29M model was trained on 17 of them, listed in its
+[model card](../model_cards/LianderPowerTransformer-29M/MODEL_CARD.md) and selected with
+`subset_features` in its training configuration. Weather for other locations or periods
+can be retrieved from the Open-Meteo historical weather API with
+`src/s4casting/data/preparation/weather.py`.
+
 ## Loading External Data (Optional)
                                                                                                                                                   
 You can integrate data from external providers as long as it follows the same structure used by the core dataset:                                 
