@@ -111,12 +111,24 @@ loader = "croissant"
 location = "data/LianderPower/"
 loader = "croissant"
 nearest_neighbor = true
-n_features = 4
 subset_features = [
     "temperature_2m",
+    "relative_humidity_2m",
+    "dew_point_2m",
+    "precipitation",
+    "rain",
+    "snow_depth",
+    "pressure_msl",
+    "surface_pressure",
+    "cloud_cover",
+    "et0_fao_evapotranspiration",
+    "vapour_pressure_deficit",
     "wind_speed_100m",
     "shortwave_radiation",
-    "direct_normal_irradiance"
+    "direct_radiation",
+    "diffuse_radiation",
+    "direct_normal_irradiance",
+    "terrestrial_radiation",
 ]
 
 [io.features.time]

@@ -56,14 +56,14 @@ quantiles are derived.
 | Model family | s4casting `transformer` |
 | Parameters | 29,443,616 (float32) |
 | Checkpoint | training step 490,000 of a 2,000,000-step schedule, run started 8 November 2026 |
-| Code release | s4casting tag `v0.1.0`, commit `6b642d87fc5e5b11902c4eb8dfba3e3cad72c140` |
+| Code release | [s4casting](https://github.com/alliander-opensource/s4casting) tag [`v0.1.0`](https://github.com/alliander-opensource/s4casting/tree/v0.1.0), commit `6b642d87fc5e5b11902c4eb8dfba3e3cad72c140` |
 | Training configuration | [`training_config.toml`](training_config.toml), the configuration of the run with the model, optimiser and training settings unchanged; data paths, the time-feature dataset reference and the benchmark model name are adapted to the public data layout. Validated against the code release |
 | Weights | `LianderPowerTransformer-29M.safetensors` (model weights only, no optimizer state) |
 | ONNX | `LianderPowerTransformer-29M.onnx`, exported from the safetensors file by the code release, opset 18, dynamic batch and time axes |
 | Integrity | SHA-256 of every file in `checksums.sha256`, verify with `shasum -a 256 -c checksums.sha256` |
 | Model weights licence | MPL-2.0 (`LICENSE` in the release) |
-| Source code licence | MPL-2.0 (S4Casting repository) |
-| Training dataset licence | LianderPower CC BY 4.0; Open-Meteo weather data CC BY 4.0|
+| Source code licence | MPL-2.0 ([S4Casting repository](https://github.com/alliander-opensource/s4casting)) |
+| Training dataset licence | [LianderPower](https://www.liander.nl/over-ons/open-data/) CC BY 4.0; Open-Meteo weather data CC BY 4.0 |
 
 ## Intended use
 
@@ -207,9 +207,9 @@ dynamic, so it runs at other lengths too, but parity was not measured at those.
 
 ## Known limitations
 
-- Performance may degrade under distribution shift, for example new connections, grid
-  reconfiguration, extreme weather, or rapid growth of solar generation and
-  electrification beyond what the 2013 to 2024 history contains.
+- **Performance.** Forecast quality may degrade under distribution shift, for example
+  new connections, grid reconfiguration, extreme weather, or rapid growth of solar
+  generation and electrification beyond what the 2013 to 2024 history contains.
 - **Weather inputs.** The model was trained on 17 weather variables. Running it with
   fewer of them is within what the covariate dropout exposed it to, but forecast
   quality in that setting has not been evaluated separately. The other 21 variables in

@@ -65,19 +65,27 @@ Three consequences shape everything below:
 
 ## What you get
 
-For `configs/transformer.toml` (32-day context at 15-minute resolution, 21 input
-features, GMM head with 4 components):
+For `configs/transformer.toml` (32-day context at 15-minute resolution, GMM head with 4
+components):
 
 | Property | Value |
 | --- | --- |
-| Inputs | `x`, `xm`, both `float32` of shape `[batch, 3072, 21]` |
+| Inputs | `x`, `xm`, both `float32` of shape `[batch, 3072, n_features]` |
 | Output | `prediction`, shape `[batch, 3072, 1, 4, 3]` |
 | File | one self-contained `.onnx`, 125 MB for a 29.4M-parameter model |
 | Export time | roughly 25 seconds on CPU |
 
+`n_features` is the number of input channels the config declares under `[io.features]`:
+the target, one channel per covariate, and the time features, in `feature_order`. A model
+can be configured with any number of covariates; `configs/transformer.toml` lists 17
+weather variables, which gives 19 channels. The width is set when the model is built, so
+it is a constant in the exported graph and is recorded as `n_input_features` in the
+[embedded metadata](#embedded-metadata-and-provenance).
+
 `x` is the input series and `xm` its mask. The mask marks which values are real: zero the
 target channel across the forecast horizon to mark the steps you want predicted. This is
-the same convention `DataFrameInferenceRunner` uses.
+the same convention `DataFrameInferenceRunner` uses. A covariate that is unavailable at
+inference keeps its channel: zero it in `xm` rather than dropping the column.
 
 ### Reading the output
 
@@ -149,7 +157,7 @@ import onnxruntime as ort
 
 session = ort.InferenceSession("out/model.onnx", providers=["CPUExecutionProvider"])
 
-x = ...                                  # float32 [batch, 3072, 8]
+x = ...                                  # float32 [batch, 3072, n_features]
 xm = np.ones_like(x)
 xm[:, -192:, 0] = 0                      # mark the forecast horizon on the target channel
 
@@ -218,8 +226,8 @@ accepts exactly 3072 time steps and rejects anything else. `--dynamic-time` make
 symbolic, declared as a multiple of the patch size:
 
 ```
-without:  x  ['batch', 3072, 8]
-with:     x  ['batch', '8*patches', 8]
+without:  x  ['batch', 3072, 19]
+with:     x  ['batch', '8*patches', 19]
 ```
 
 The multiple-of-8 constraint is not cosmetic. The patch encoder reshapes the series into
