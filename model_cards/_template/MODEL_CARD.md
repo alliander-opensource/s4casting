@@ -67,8 +67,8 @@ toolkit](https://github.com/alliander-opensource/s4casting) on the [<dataset>](<
 | ONNX | `<MODEL_NAME>.onnx`, exported from the safetensors file by the code release, opset 18 |
 | Integrity | SHA-256 of every file in `checksums.sha256`, verify with `shasum -a 256 -c checksums.sha256` |
 | Model weights licence | MPL-2.0 (`LICENSE` in the release) |
-| Source code licence | MPL-2.0 (S4Casting repository) |
-| Training dataset licence | <DATASET_LICENCES> <!-- one entry per dataset, e.g. LianderPower CC BY 4.0 --> |
+| Source code licence | MPL-2.0 ([S4Casting repository](https://github.com/alliander-opensource/s4casting)) |
+| Training dataset licence | <DATASET_LICENCES> <!-- one entry per dataset, linked to its source, e.g. [LianderPower](https://www.liander.nl/over-ons/open-data/) CC BY 4.0 --> |
 
 ## Intended use
 
