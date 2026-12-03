@@ -3063,15 +3063,15 @@ wheels = [
 
 [[package]]
 name = "sagemaker-mlflow"
-version = "0.6.0"
+version = "0.7.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "boto3" },
     { name = "mlflow-skinny" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/88/48/66de5bcff8b3c1fcee2039642627bd8e2a0e200c21dfff9a676fa21c7eb1/sagemaker_mlflow-0.6.0.tar.gz", hash = "sha256:bab37aa5926c30a6fb93c7f5c9a02452638a8db62edffb0d18db082c6691e431", size = 26864, upload-time = "2026-11-27T05:54:07.682Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/82/f9/ab5de73e406e854ce0b8afa9a48ff99a3908bd753e2e5adbec5f608f0253/sagemaker_mlflow-0.7.0.tar.gz", hash = "sha256:d8c17fd50eca1cf2916437f91089a3a41898f4bc38905fe2f270c26bff281525", size = 33066, upload-time = "2026-11-29T18:51:52.432Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/7b/d3/be7c156631368b7ecf9096571dfd8c5673c341bba96d0875fe56b8d51b6e/sagemaker_mlflow-0.6.0-py3-none-any.whl", hash = "sha256:a248b2fb754a85b1f8cf01ff6313a46b2625f1e55d08f84bd441b9b0b6c3eb53", size = 36369, upload-time = "2026-11-27T05:54:06.818Z" },
+    { url = "https://files.pythonhosted.org/packages/7f/06/25404306d4d12a0c3d97f3d66a631ef63132ff75b97210b2cb84b82b61f3/sagemaker_mlflow-0.7.0-py3-none-any.whl", hash = "sha256:795036d844e9cd574da5c96b69fa82486c5349bb0ab9f86fd03de0a03eef7ecb", size = 42310, upload-time = "2026-11-29T18:51:51.484Z" },
 ]
 
 [[package]]
