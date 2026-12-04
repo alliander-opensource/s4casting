@@ -1,37 +1,30 @@
+#!/usr/bin/env bash
 # SPDX-FileCopyrightText: Contributors to the s4casting project
 #
 # SPDX-License-Identifier: MPL-2.0
-#!/bin/bash
 
 set -euo pipefail
 
-URL="https://alldxpprdstor.blob.core.windows.net/large-content-media/LianderPower.zip"
+URL="https://alldxpprdstor.blob.core.windows.net/large-content-media/LianderPower_v1.1.0%201.zip"
 DEST="data/LianderPower"
-ZIP="data/LianderPower.zip"
+ZIP="data/LianderPower_v1.1.0.zip"
 
 mkdir -p "$DEST"
 
 if [ -f "$ZIP" ] && unzip -t "$ZIP" &>/dev/null; then
-    echo "LianderPower.zip already exists and is valid, skipping download."
+    echo "$ZIP already exists and is valid, skipping download."
 else
-    echo "Downloading LianderPower.zip..."
-    curl -L -o "$ZIP" "$URL"
+    echo "Downloading $ZIP..."
+    curl -fL -o "$ZIP" "$URL"
 fi
 
 echo "Extracting data files..."
-unzip -q "$ZIP" \
-    "LianderPower/data/croissant.json" \
-    "LianderPower/data/measurements.parquet" \
-    "LianderPower/data/weather.parquet" \
-    -d /tmp/LianderPower_extract
-
-echo "Moving files to $DEST..."
-mv /tmp/LianderPower_extract/LianderPower/data/croissant.json "$DEST/"
-mv /tmp/LianderPower_extract/LianderPower/data/measurements.parquet "$DEST/"
-mv /tmp/LianderPower_extract/LianderPower/data/weather.parquet "$DEST/"
-
-echo "Cleaning up temp files..."
-rm -rf /tmp/LianderPower_extract
+(
+    extract=$(mktemp -d "$DEST/.extract-XXXXXX")
+    trap 'rm -r -- "$extract"' EXIT
+    unzip -jq "$ZIP" LianderPower/data/{croissant.json,measurements.parquet,weather.parquet} -d "$extract"
+    mv "$extract"/{croissant.json,measurements.parquet,weather.parquet} "$DEST/"
+)
 
 
 echo "Downloading Liander2024 benchmark..."

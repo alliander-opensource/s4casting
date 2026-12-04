@@ -3,15 +3,17 @@
 # SPDX-License-Identifier: MPL-2.0
 
 import os
+from pathlib import Path
 
 from s4casting.core.wandb_setup import setup_wandb  # type: ignore
 
-wandb_root = ""
+wandb_root = None
 if any(var in os.environ for var in ["AWS_EXECUTION_ENV", "AWS_REGION", "AWS_DEFAULT_REGION"]):
-    wandb_root = "/mnt/sagemaker-nvme/wandb_storage"
+    wandb_root = Path("/mnt/sagemaker-nvme/wandb_storage")
 elif "SINGULARITY_CONTAINER" in os.environ:
-    wandb_root = "/gpfs/projects/ehpc605/wandb_storage"
-setup_wandb(wandb_root)
+    wandb_root = Path("/gpfs/projects/ehpc605/wandb_storage")
+if wandb_root and os.access(wandb_root if wandb_root.exists() else wandb_root.parent, os.W_OK):
+    setup_wandb(str(wandb_root))
 
 import random
 

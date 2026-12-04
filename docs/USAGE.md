@@ -58,6 +58,22 @@ LPT then trains from scratch on load. During this second stage, the data loader 
 to turn reanalysis in the forecast window into a plausible issued forecast. The supplied
 `checkpoint_500000.pt` is the reference LPT for performance comparisons.
 
+On a Linux machine with `uv`, one allocated CUDA GPU, and AWS credentials with read access to the
+training archive, run both stages from the checkout with the [N1 training script](../scripts/train_n1.sh).
+
+```bash
+bash scripts/train_n1.sh
+```
+
+The first run downloads the 3.64 GB archive `s3://rdai-tst-data/weather/icon-eu-n1-training-2020-2024-v1.tar`
+using boto3. It verifies the archive's SHA-256 and caches the five training years and calibration under
+`out/forecast-weather/`. The forecast/reference pairs come from Dutch grid cells in the
+[DWD ICON-EU archive hosted by Open Climate Fix](https://huggingface.co/datasets/openclimatefix/dwd-icon-eu).
+The script downloads LianderPower and the benchmarks from their public hosts. Each invocation writes a fresh
+generator and LPT checkpoints in a separate run directory, printed before training.
+Set `N1_GENERATOR_CPU=1` to fit the generator on CPU. LPT still uses the GPU assigned by your scheduler,
+with four microbatches of four samples per update and benchmark batches of 16.
+
 **1. Fit the weather generator, or use an existing calibrated N1 generator.** Start with the prepared
 hourly forecast/reference pairs. The original split used 2020–2024 for fitting and held out 2025 by issue
 date. A pair compares two forecasts for the same valid hour and cell: the original forecast at lead
