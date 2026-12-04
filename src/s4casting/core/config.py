@@ -460,6 +460,22 @@ class IOConfiguration(StrictModel):
         description="Pairs of valid interval and min max days in the context windows",
     )
 
+    def covariate_names(self) -> list[str]:
+        """Return the ordered channels after the load target, counting merged sources once.
+
+        Returns:
+            list[str]: Selected covariates followed by the configured time channels.
+        """
+        groups = {name.split("_")[0]: self.features[name] for name in self.feature_order}
+        names = []
+        for group, source in groups.items():
+            if source.loader == "time":
+                names.extend(["unixtime", "latitude", "longitude"][: source.n_features])
+            else:
+                # Unnamed channels still occupy slots in the sample.
+                names.extend(source.subset_features or [group] * source.n_features)
+        return names[1:]
+
     def input_feature_counts(self) -> tuple[int, int]:
         """Count the model input channels implied by this configuration.
 
@@ -709,6 +725,16 @@ class CPMConfiguration(StrictModel):
         }
 
 
+class ForecastWeatherConfiguration(StrictModel):
+    """Replace horizon weather in a share of training samples with a frozen N1 generator."""
+
+    generator: str = Field(min_length=1, description="Path to the calibrated N1 weather-generator checkpoint.")
+    p: float = Field(0.5, ge=0, le=1, description="Fraction of eligible samples that get forecast weather.")
+    older_run_share: float = Field(
+        0.6667, ge=0, le=1, description="Fraction of generated forecasts issued 24 hours before the latest run."
+    )
+
+
 class TrainingConfiguration(StrictModel):
     """Training configuration."""
 
@@ -721,6 +747,10 @@ class TrainingConfiguration(StrictModel):
     cpm: CPMConfiguration = Field(
         default_factory=CPMConfiguration,
         description="Contiguous Patch Masking settings, used when task='cpm'.",
+    )
+    forecast_weather: ForecastWeatherConfiguration | None = Field(
+        None,
+        description="Generate horizon weather in training and hide terrestrial radiation in training and validation.",
     )
     precision: Literal["fp32", "bf16"] = Field(
         "fp32",

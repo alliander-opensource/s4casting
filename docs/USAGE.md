@@ -51,6 +51,85 @@ export S4_logging__wandb__project="main_project"
 uv run torchrun --standalone scripts/train.py configs/cpu.toml
 ```
 
+### Train LPT with generated forecast weather (N1)
+
+N1 trains two models separately. A diffusion model learns weather forecast errors from archived ICON-EU runs.
+LPT then trains from scratch on load. During this second stage, the data loader uses the frozen weather model
+to turn reanalysis in the forecast window into a plausible issued forecast. The supplied
+`checkpoint_500000.pt` is the reference LPT for performance comparisons.
+
+**1. Fit the weather generator, or use an existing calibrated N1 generator.** Start with the prepared
+hourly forecast/reference pairs. The original split used 2020–2024 for fitting and held out 2025 by issue
+date. A pair compares two forecasts for the same valid hour and cell: the original forecast at lead
+7–78 hours, and the 1–6 hour lead from a later run. A single training example covers one run and cell.
+
+| NPZ field | Contents |
+| --- | --- |
+| `init`, `leads`, `variables` | UTC issue timestamps, integer hours 7 through 78, and the variable names below in order |
+| `forecast`, `analysis` | Arrays shaped `(runs, 9, 72, cells)`. The reference is stored under `analysis`. |
+| `forecast_direct`, `analysis_direct`, `toa` | Hourly direct horizontal irradiance for the two forecasts and top-of-atmosphere irradiance, each shaped `(runs, 72, cells)` in W/m² |
+
+The nine variables are `t2m` (°C), `sw` (W/m²), `rh` (%), `wind` (10 m wind speed in m/s),
+`cloud` (%), `td` (°C), `precip` (mm in the hour), `pmsl` (hPa), and `snow` (depth in m).
+Direct radiation supplies the tenth generated variable. Fit on data that includes daylight, precipitation
+and snow so each variable has a measurable error distribution.
+
+```bash
+uv run python scripts/train_forecast_weather.py data/nwp_forecasts/_derived/icon_eu_nl_long12_{2020..2024}.npz \
+  --calibration out/forecast-weather/calibration.json --output out/forecast-weather/refit.pt
+```
+
+The calibration describes how weather2026 and STEF50 forecasts historically differed from ICON-EU.
+For example, one provider's temperature errors may be smaller or change more between adjacent hours.
+Each provider has a multiplier for the learned error (`a`), a scale for extra noise (`b`), and a
+correlation between successive hours of that noise (`rho`). The trainer packages these values with the
+weights for sampling. The target for training the diffusion model comes entirely from the prepared pairs.
+The JSON has a top-level `calibration` object containing `wind100_per_wind10`, `toa_max`
+(irradiance divided by 1361 W/m²), and `sources.{weather2026,stef50}.{a,b,rho}`. Each coefficient vector
+follows temperature, total clearness, humidity, wind, cloud, and direct clearness, in that order.
+The original fits used weather from before each benchmark's scoring period.
+
+The defaults are 40,000 updates with 2,048 paths per update. The five original training files need
+roughly 20 GB of host RAM for preparation, plus model and minibatch memory. New fits accumulate
+normalization statistics in float64. Existing calibrated generators use the statistics saved with their weights.
+
+**2. Train a new LPT.** Use LianderPower 1.1.0, available through `bash data/get_data.sh`.
+`configs/transformer.toml` has the model settings and the 17 weather channels in the same order as
+`checkpoint-transformer.toml`. It reads those channels from the public Croissant release.
+The example uses a previously fitted generator. Set the generator path to `out/forecast-weather/refit.pt`
+to use the output of step 1.
+
+```bash
+uv run python scripts/train.py configs/transformer.toml \
+  --training.forecast_weather.generator=out/forecast-weather/forecast_weather.pt \
+  --training.maximum_steps=4000000 --io.output=out/lpt-n1/
+```
+
+This follows the N1 recipe of doubling the original 2M-step schedule with half of eligible samples
+augmented. LPT starts with a fresh optimizer and random weights. Its checkpoints contain LPT's model and
+optimizer. At inference, supply the weather forecast available at the time of issue.
+
+A CPU check on LianderPower location 0 illustrates the cutoff. The 21-day sample began on 2016-03-01,
+and its 387-row forecast window began on March 17 at 23:15 UTC. Forcing the day-older run supplied 196
+quarter-hours of forecast weather before covariate dropout. At the first forecast row, reanalysis temperature
+was 2.44 °C and the generated forecast was 3.58 °C. All 755 scored positions were in the load channel,
+including the masked context patches.
+
+**3. Compare against the supplied LPT.** For the configured Liander2024 and fev benchmarks, the existing
+training entry point can load a checkpoint and run its final benchmark hooks with zero training updates.
+Use a separate output directory for the baseline. Compare it with the N1 run's step-500,000 benchmarks for
+a matched step count, and report a final 4M-step result separately.
+
+```bash
+uv run python scripts/train.py configs/transformer.toml \
+  --io.load_checkpoint=checkpoint_500000.pt --training.iteration=500000 \
+  --training.maximum_steps=500000 --io.output=out/lpt-baseline-500k/
+```
+
+Both arms use the benchmark's own input weather, target locations, issue times and metrics. The
+checkpoint's training TOML points to an earlier weather data source. Differences in that training data,
+the learning-rate schedule and the terrestrial-radiation mask also matter when interpreting the comparison.
+
 #### fev-bench
 ```bash
 # Score a checkpoint on the configured fev-bench tasks (energy subset by default)

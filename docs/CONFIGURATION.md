@@ -97,6 +97,22 @@ See `configs/mlflow.toml` for a complete example configuration.
 | `covariate_dropout_all_p`     | With `covariate_dropout`, probability that a sample loses every covariate | `0.0` |
 | `covariate_horizon_dropout_p` | With `covariate_dropout`, probability that a kept covariate is hidden over the forecast window while staying visible in the context: half the draws hide the whole window (a past-only covariate, as fev-bench presents `past_dynamic_columns`), half hide it from a random point onward (a forecast that runs out). The forecast window never keeps a covariate the context lost. | `0.0` |
 
+#### [training.forecast_weather]
+
+Enable the N1 forecast generator by setting `generator`. The loader applies it before covariate dropout
+at 10, 15, 30 and 60 minute sample rates. Daily and weekly samples retain their reanalysis weather.
+
+| Key | Meaning | Default |
+| --- | --- | --- |
+| `generator` | Local calibrated N1 weather-generator checkpoint, with ten variables and hourly leads 7–78 | Section omitted |
+| `p` | Probability of generating forecast weather for an eligible training sample | `0.5` |
+| `older_run_share` | Fraction of generated forecasts drawn from the run 24 hours before the latest six-hourly issue | `0.6667` |
+
+The sampled error is zero through lead 6 of the selected run. The loader interpolates from zero to the
+first learned error at lead 7 and between subsequent hourly errors. After lead 78 the forecast-weather inputs are
+masked. Terrestrial radiation remains available to the generator and is masked for LPT throughout every
+training and validation sample. Validation uses reanalysis weather. See the [two-stage training recipe](USAGE.md#train-lpt-with-generated-forecast-weather-n1).
+
 #### **[training.cpm]**
 
 Contiguous Patch Masking (CPM) after TiRex (Auer et al., 2025), active when `task = "cpm"`. On top of the fixed

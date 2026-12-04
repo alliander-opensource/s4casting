@@ -5,10 +5,14 @@
 import bisect
 import warnings
 from collections import namedtuple
+from typing import TYPE_CHECKING
 
 import torch
 
 from s4casting.core.functional import nanmax, nanmin
+
+if TYPE_CHECKING:
+    from s4casting.data.forecast_weather import ForecastWeather
 
 TaskSample = namedtuple("TaskSample", ["X", "Xm", "Y", "Ym"])
 
@@ -32,6 +36,8 @@ class TaskDataset:
         self.predict_window_samples = None
         self.covariate_dropout_all_p = 0.0  # set by the batcher from training.covariate_dropout_all_p
         self.covariate_horizon_dropout_p = 0.0  # set by the batcher from training.covariate_horizon_dropout_p
+        self.forecast_weather: ForecastWeather | None = None
+        self.terrestrial_radiation_column: int | None = None
         self.predict_dim = None
 
     def redraw_index(self, idx: int) -> int:
@@ -231,6 +237,11 @@ class TaskDataset:
             X, sample_config = self.dataset[idx]
             xm, ym = self.get_masks(X, sample_config.sample_interval_minutes)
             n_predict = self.window_samples(sample_config.sample_interval_minutes)
+            if self.forecast_weather is not None and 0 < n_predict < len(X):
+                self.forecast_weather(X, xm, n_predict, sample_config.sample_interval_minutes)
+            if self.terrestrial_radiation_column is not None:
+                # The generator needs the radiation value. Hide it from LPT before dropout permutes the channels.
+                xm[:, self.terrestrial_radiation_column] = 0
             X, xm, ym = self.drop_covariates(X, xm, ym, n_predict)
             sample_config.predict_window_samples = n_predict
 

@@ -41,6 +41,7 @@ from s4casting.data.dataset.indexes import (
     substract,
 )
 from s4casting.data.dataset.summary import summarise_buckets
+from s4casting.data.forecast_weather import ForecastWeather
 from s4casting.data.utils import build_valid_context_sampling_pairs, collate_single_interval
 
 
@@ -327,6 +328,14 @@ class Batcher:
             cpm=validation_cpm,
             sample_intervals_minutes=model_config.input_sample_intervals_minutes,
         )
+        if weather := train_config.forecast_weather:
+            generator = ForecastWeather(
+                weather.generator, io_config.covariate_names(), p=weather.p, older_run_share=weather.older_run_share
+            )
+            self.train.forecast_weather = generator
+            self.train.terrestrial_radiation_column = self.validation.terrestrial_radiation_column = generator.col[
+                "terrestrial_radiation"
+            ]
         self.train_loader, self.validation_loader = self.create_data_loaders(train_config, machine, run_config)
         # hack for now  to prevent errors
         # Set config vals

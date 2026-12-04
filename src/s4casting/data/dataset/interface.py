@@ -107,17 +107,4 @@ def get_ordered_feature_names(configuration: "Configuration") -> list[str]:
     Returns:
         list[str]: Ordered list of feature names.
     """
-    ordered_feature_names = []
-    for feat_name in configuration.io.feature_order:
-        if feat_name == "measurements":
-            continue
-        ds = configuration.io.features.get(feat_name)
-        if not ds:
-            continue
-        if ds.subset_features:
-            ordered_feature_names.extend(ds.subset_features)
-        # Provide sensible defaults for known loaders
-        elif ds.loader == "time":
-            ordered_feature_names.extend(["unixtime", "latitude", "longitude"][: ds.n_features])
-
-    return ordered_feature_names
+    return configuration.io.covariate_names()

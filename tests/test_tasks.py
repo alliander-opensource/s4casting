@@ -2,13 +2,16 @@
 #
 # SPDX-License-Identifier: MPL-2.0
 
+from unittest.mock import Mock
+
+import numpy as np
 import pytest
 import torch
 from torch.utils.data import ConcatDataset
 
 import s4casting.core.config as cfg
 from s4casting.core.batcher import Batcher, SingleRateBatchSampler, pads_to_fixed_length
-from s4casting.core.tasks import ContiguousPatchMaskingTaskDataset, PredictionTaskDataset
+from s4casting.core.tasks import ContiguousPatchMaskingTaskDataset, PredictionTaskDataset, RandomMaskingTaskDataset
 from s4casting.data.utils import SampleConfig, build_valid_context_sampling_pairs
 from s4casting.factories.machine import provide_machine
 from s4casting.factories.model_container import provide_model_container
@@ -356,6 +359,74 @@ def test_getitem_passes_the_forecast_window_to_the_horizon_dropout():
                 assert torch.all(xm[: n_samples - PREDICT, channel] == 1)
                 seen_cut |= bool(xm[-1, channel] == 0)
     assert seen_cut
+
+
+def test_generated_weather_precedes_radiation_mask_and_covariate_dropout(monkeypatch):
+    """The generator sees raw radiation; its modified horizon and the radiation mask follow the permutation."""
+    names = ["temperature_2m", "terrestrial_radiation"]
+    config = cfg.Configuration(
+        machine={"device_kind": "cpu"},
+        model={"model": "transformer", "predict_width": 1, "input_sample_intervals_minutes": [15]},
+        training={"forecast_weather": {"generator": "n1.pt"}, "covariate_dropout": True},
+        io={
+            "feature_order": ["measurements_cdb", "weather", "time"],
+            "features": {
+                "measurements_cdb": {"location": "", "loader": "croissant"},
+                "weather": {"location": "", "loader": "croissant", "subset_features": names},
+                "time": {"location": "", "loader": "time"},
+            },
+            "output": "",
+        },
+    )
+    # Keep the real split and task wiring; substitute two years of intervals and a small sample.
+    intervals = np.array([[1672531200, 1735689600]])
+    monkeypatch.setattr("s4casting.core.batcher.initialize_per_source_datasets", lambda *_: ({}, intervals))
+    horizon = 24 * 60 // 15
+
+    def generate(x, xm, n_predict, rate):
+        assert n_predict == horizon
+        assert rate == 15
+        assert torch.all(x[:, 2] == 100)
+        assert torch.all(xm[:, 2] == 1)
+        x[-n_predict:, 1] = 42
+
+    load = Mock(return_value=Mock(side_effect=generate, col={"terrestrial_radiation": 2}))
+    monkeypatch.setattr("s4casting.core.batcher.ForecastWeather", load)
+    batcher = Batcher(
+        config.io,
+        config.model,
+        config.training,
+        config.validation,
+        config.benchmarking,
+        config.run,
+        provide_machine(config.machine, rng_base_seed=0),
+    )
+    load.assert_called_once_with("n1.pt", [*names, "unixtime"], p=0.5, older_run_share=0.6667)
+    data = torch.ones(3 * horizon, 4)
+    data[:, 2] = 100
+    batcher.train.dataset = batcher.validation.dataset = _ListDataset([data])
+    torch.manual_seed(1)  # swap and retain both covariates
+    sample, _ = batcher.train[0]
+    assert torch.all(sample.Xm[:, 1] == 0)
+    assert torch.all(sample.X[:, 1] == 0)
+    assert torch.all(sample.X[:-horizon, 2] == 1)
+    assert torch.all(sample.X[-horizon:, 2] == 42)
+    val, _ = batcher.validation[0]
+    assert torch.all(val.Xm[:, 2] == 0)
+    assert torch.all(val.X[:, 1] == 1)
+    assert torch.equal(sample.Y, val.Y)
+    assert torch.equal(sample.Ym, val.Ym)
+
+
+def test_masking_task_skips_forecast_generation_without_a_horizon():
+    """A sample with only interior masks still hides radiation."""
+    dataset = _ListDataset([torch.ones(8 * PATCH, 4)])
+    task = RandomMaskingTaskDataset(dataset, None, 1, PATCH, n_time_features=1, covariate_dropout=False)
+    task.forecast_weather = lambda *_: pytest.fail("generator called for a task with no forecast window")
+    task.terrestrial_radiation_column = 2
+    sample, config = task[0]
+    assert config.predict_window_samples == 0
+    assert torch.all(sample.Xm[:, 2] == 0)
 
 
 def test_cpm_block_sizes_in_days_resolve_per_rate():
