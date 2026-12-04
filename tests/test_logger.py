@@ -22,11 +22,12 @@ from plotly.graph_objects import Figure
 
 from s4casting.core.config import (
     MLflowLoggingConfiguration,
+    RunConfiguration,
     WandbLoggingConfiguration,
 )
 from s4casting.core.context import Context
 from s4casting.core.hooks import TrainingHooks
-from s4casting.core.logger import MLflowLogger, StdLogger
+from s4casting.core.logger import MLflowLogger, StdLogger, WandbLogger
 from s4casting.factories.logger import provide_loggers
 from tests.utils import load_config as load_test_config
 
@@ -171,6 +172,19 @@ def test_context_prepares_complete_tracking_parameters():
     assert "authentication" not in context.tracking_parameters
     assert context.tracking_parameters["dataset_hash_measurements"] == "measurements"
     assert context.tracking_parameters["dataset_hash_weather"] == "weather"
+
+
+def test_wandb_online_accepts_environment_key(tmp_path, monkeypatch):
+    """The SDK can read its standard credential without copying the key into run configuration."""
+    run_config = RunConfiguration()
+    wandb_config = WandbLoggingConfiguration(project="transformer-scaling")
+    monkeypatch.delenv("WANDB_API_KEY", raising=False)
+    with patch("s4casting.core.logger.wandb.login") as login:
+        with pytest.raises(ValueError, match="WANDB_API_KEY"):
+            WandbLogger(TrainingHooks(), wandb_config, run_config, str(tmp_path), auth=None)
+        monkeypatch.setenv("WANDB_API_KEY", "environment-key")
+        WandbLogger(TrainingHooks(), wandb_config, run_config, str(tmp_path), auth=None)
+        login.assert_not_called()
 
 
 def test_mlflow_preflight_creates_missing_workspace():

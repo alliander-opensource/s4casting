@@ -65,6 +65,18 @@ training archive, run both stages from the checkout with the [N1 training script
 bash scripts/train_n1.sh
 ```
 
+To log both stages to the W&B project `transformer-scaling`, put your key in the checkout’s
+Git-ignored `.env` on each training server before running the script.
+
+```dotenv
+WANDB_API_KEY=your_wandb_api_key
+```
+
+The generator and LPT appear as separate runs in the same W&B group, named after the local run
+directory. The generator logs loss and learning rate every 500 steps and at its final step.
+LPT logs its training loss, validation and benchmark results, and uploads its checkpoints. Without
+a key, the launcher uses local logging. To reuse an existing dotenv file, set `UV_ENV_FILE` to its path.
+
 The first run downloads the 3.64 GB archive `s3://rdai-tst-data/weather/icon-eu-n1-training-2020-2024-v1.tar`
 using boto3. It verifies the archive's SHA-256 and caches the five training years and calibration under
 `out/forecast-weather/`. The forecast/reference pairs come from Dutch grid cells in the
@@ -183,14 +195,14 @@ Enable logging to W&B by adding this to your .toml:
 project = "forecasting-s4"
 notes = "<SOME NOTES ABOUT THE RUN>"
 mode = "online"
-
-[authentication]
-wandb_api_key = "<API-KEY-FROM-WANDB>"
 ```
+
+For online logging, export `WANDB_API_KEY` or put it in a local `.env` and start the trainer
+with `uv run --env-file .env python scripts/train.py <config.toml>`.
 
 Notes:
 - W&B collects metrics, system stats, and artifacts so you can view runs on wandb.ai.
-- The API key authenticates your session, store it securely (e.g., in configs/local/*.toml or env vars).
+- Existing `[authentication].wandb_api_key` settings take precedence over `WANDB_API_KEY`.
 - W&B online mode requires an API key. Set `mode = "offline"` when no key is available.
 - A configured `run_id` resumes that run when it exists and creates it otherwise.
 

@@ -9,12 +9,14 @@ import hashlib
 import json
 import logging
 import math
+from contextlib import nullcontext
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
 import pandas as pd
 import torch
+import wandb
 
 from s4casting.data import forecast_weather
 from s4casting.data.forecast_weather import (
@@ -129,7 +131,9 @@ def training_arrays(paths: list[Path]):
     )
 
 
-def train(paths: list[Path], calibration_file: Path, output: Path, steps: int, batch_size: int) -> None:
+def train(
+    paths: list[Path], calibration_file: Path, output: Path, steps: int, batch_size: int, run: wandb.Run | None = None
+) -> None:
     """Fit an EMA denoiser and save the frozen-sampling checkpoint for LPT."""
     if steps <= 0 or batch_size <= 0:
         raise ValueError("steps and batch size must be positive")
@@ -160,9 +164,10 @@ def train(paths: list[Path], calibration_file: Path, output: Path, steps: int, b
         "device": device,
         "torch": str(torch.__version__),
         "precision": "bf16" if device == "cuda" else "fp32",
-        "sha256": hashes,
         "training_paths": len(error),
     }
+    if run is not None:
+        run.config.update({**MODEL_SHAPE, **settings})
     output.parent.mkdir(parents=True, exist_ok=True)
     for step in range(1, steps + 1):
         idx = torch.randint(len(error), (batch_size,), device=device).cpu()
@@ -179,13 +184,17 @@ def train(paths: list[Path], calibration_file: Path, output: Path, steps: int, b
         optimizer.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), GRAD_CLIP)
+        learning_rate = optimizer.param_groups[0]["lr"]
         optimizer.step()
         scheduler.step()
         with torch.no_grad():
             for averaged, parameter in zip(ema.parameters(), model.parameters(), strict=True):
                 averaged.lerp_(parameter, 1 - EMA)
         if step % 500 == 0 or step == steps:
-            logging.info("step %d/%d loss %.4f", step, steps, loss.item())
+            scalar_loss = loss.item()
+            logging.info("step %d/%d loss %.4f", step, steps, scalar_loss)
+            if run is not None:
+                run.log({"generator/loss": scalar_loss, "generator/learning_rate": learning_rate}, step=step)
         if step % 10_000 == 0 or step == steps:
             saved = {
                 "model": ema.state_dict(),
@@ -195,7 +204,7 @@ def train(paths: list[Path], calibration_file: Path, output: Path, steps: int, b
                 "variables": VARIABLES,
                 "calibration": calibration,
                 "step": step,
-                "training": settings,
+                "training": {**settings, "sha256": hashes},
             }
             with TemporaryDirectory(dir=output.parent) as tmp:
                 staged = Path(tmp) / output.name
@@ -203,13 +212,21 @@ def train(paths: list[Path], calibration_file: Path, output: Path, steps: int, b
                 staged.replace(output)
 
 
-if __name__ == "__main__":
+def main(argv: list[str] | None = None) -> None:
+    """Train a generator from the command line, optionally tracking it in W&B."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pairs", type=Path, nargs="+", help="Prepared N1 training NPZs, in chronological order")
     parser.add_argument("--calibration", type=Path, required=True, help="N1 source calibration report (JSON)")
     parser.add_argument("--output", type=Path, required=True, help="LPT-ready generator checkpoint (.pt)")
     parser.add_argument("--steps", type=int, default=40_000)
     parser.add_argument("--batch-size", type=int, default=2_048)
-    args = parser.parse_args()
+    parser.add_argument("--wandb-project", help="Track generator training in this Weights & Biases project")
+    args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    train(args.pairs, args.calibration, args.output, args.steps, args.batch_size)
+    tracking = wandb.init(project=args.wandb_project, job_type="generator") if args.wandb_project else nullcontext()
+    with tracking as run:  # type: ignore[invalid-context-manager]  # SDK types omit None on successful exit
+        train(args.pairs, args.calibration, args.output, args.steps, args.batch_size, run)
+
+
+if __name__ == "__main__":
+    main()

@@ -4,13 +4,14 @@
 
 import json
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 import pytest
 import torch
 
 from s4casting.data.forecast_weather import FORECAST_CHANNELS, LEADS, SOURCES, ForecastWeather
-from scripts.train_forecast_weather import NPZ_VARIABLES, load_pairs, train
+from scripts.train_forecast_weather import LEARNING_RATE, NPZ_VARIABLES, WARMUP, load_pairs, main, train
 
 
 def _pairs():
@@ -36,6 +37,16 @@ def _pairs():
         "analysis_direct": reference[:, 1] * 0.3,
         "forecast_direct": forecast[:, 1] * 0.4,
     }
+
+
+def _write_calibration(calibration: Path) -> None:
+    fit = {"a": [1.0] * 6, "b": [0.05] * 6, "rho": [0.5] * 6}
+    calibration.write_text(
+        json.dumps({
+            "calibration": {"toa_max": 1.0, "wind100_per_wind10": 1.5, "sources": dict.fromkeys(SOURCES, fit)}
+        }),
+        encoding="utf-8",
+    )
 
 
 def test_training_pairs_preserve_order_units_and_valid_runs(tmp_path):
@@ -68,17 +79,7 @@ def test_train_generator_then_apply_n1(tmp_path: Path, monkeypatch):
     pairs, calibration, checkpoint = (tmp_path / f for f in ("pairs.npz", "calibration.json", "forecast_weather.pt"))
     data = _pairs()
     np.savez(pairs, **data)
-    fit = {"a": [1.0] * 6, "b": [0.05] * 6, "rho": [0.5] * 6}
-    calibration.write_text(
-        json.dumps({
-            "calibration": {
-                "toa_max": 1.0,
-                "wind100_per_wind10": 1.5,
-                "sources": dict.fromkeys(SOURCES, fit),
-            }
-        }),
-        encoding="utf-8",
-    )
+    _write_calibration(calibration)
     train([pairs], calibration, checkpoint, steps=1, batch_size=2)
     names = [*FORECAST_CHANNELS, "terrestrial_radiation", "unixtime"]
     forecast = ForecastWeather(checkpoint, names, p=1, older_run_share=1)
@@ -116,3 +117,49 @@ def test_train_generator_then_apply_n1(tmp_path: Path, monkeypatch):
     )
     for interval, n_predict in ((15, 0), (1440, horizon)):
         assert not forecast(x, mask, n_predict, interval)
+
+
+def test_generator_wandb_tracking(tmp_path, monkeypatch):
+    """W&B receives the actual update, excludes local files, and sees exceptions from training."""
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    pairs, calibration = tmp_path / "pairs.npz", tmp_path / "calibration.json"
+    np.savez(pairs, **_pairs())
+    _write_calibration(calibration)
+    args = [
+        str(pairs),
+        "--calibration",
+        str(calibration),
+        "--output",
+        str(tmp_path / "generator.pt"),
+        "--steps",
+        "1",
+        "--batch-size",
+        "2",
+    ]
+
+    with patch("scripts.train_forecast_weather.wandb.init") as init:
+        tracked = [*args, "--wandb-project", "energy"]
+        main(tracked)
+        init.assert_called_once_with(project="energy", job_type="generator")
+        context = init.return_value
+        run = context.__enter__.return_value
+        settings = run.config.update.call_args.args[0]
+        assert settings["batch_size"] == 2
+        assert settings["n_lead"] == 72
+        assert str(tmp_path) not in str(settings)
+        run.log.assert_called_once()
+        (metrics,) = run.log.call_args.args
+        assert np.isfinite(metrics["generator/loss"])
+        assert metrics["generator/learning_rate"] == pytest.approx(LEARNING_RATE / WARMUP)
+        assert run.log.call_args.kwargs == {"step": 1}
+        context.__exit__.assert_called_once_with(None, None, None)
+
+        calibration.unlink()
+        with pytest.raises(FileNotFoundError):
+            main(tracked)
+        assert context.__exit__.call_args.args[0] is FileNotFoundError
+
+        init.reset_mock()
+        with pytest.raises(FileNotFoundError):
+            main(args)
+        init.assert_not_called()

@@ -335,9 +335,10 @@ class WandbLogger(LoggerInterface):
         self.config = config
         self.mode = config.mode
         if config.mode is WandbMode.Online:
-            if auth is None or auth.wandb_api_key is None:
-                raise ValueError("WandB online mode requires an API key, but none was provided")
-            wandb.login(key=auth.wandb_api_key.get_secret_value())
+            if auth and auth.wandb_api_key is not None:
+                wandb.login(key=auth.wandb_api_key.get_secret_value())
+            elif not os.getenv("WANDB_API_KEY"):
+                raise ValueError("Set WANDB_API_KEY or authentication.wandb_api_key for W&B online mode")
         super().__init__(hookable)
         output_dir: Path = Path(output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
