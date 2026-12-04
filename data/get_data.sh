@@ -5,17 +5,17 @@
 
 set -euo pipefail
 
-URL="https://alldxpprdstor.blob.core.windows.net/large-content-media/LianderPower.zip"
+URL="https://alldxpprdstor.blob.core.windows.net/large-content-media/LianderPower_v1.1.0%201.zip"
 DEST="data/LianderPower"
-ZIP="data/LianderPower.zip"
+ZIP="data/LianderPower_v1.1.0.zip"
 
 mkdir -p "$DEST"
 
 if [ -f "$ZIP" ] && unzip -t "$ZIP" &>/dev/null; then
-    echo "LianderPower.zip already exists and is valid, skipping download."
+    echo "$ZIP already exists and is valid, skipping download."
 else
-    echo "Downloading LianderPower.zip..."
-    curl -L -o "$ZIP" "$URL"
+    echo "Downloading $ZIP..."
+    curl -fL -o "$ZIP" "$URL"
 fi
 
 echo "Extracting data files..."
