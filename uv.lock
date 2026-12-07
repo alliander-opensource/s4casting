@@ -2023,15 +2023,15 @@ wheels = [
 
 [[package]]
 name = "openstef"
-version = "4.8.0"
+version = "4.9.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "openstef-core" },
     { name = "openstef-models", extra = ["xgb-cpu"] },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/87/f8/6a9b4b262b05adbd476a6ad0d319258bdeee5a80b134a9a1eadef25de4b0/openstef-4.8.0.tar.gz", hash = "sha256:51beeb4350e7c15d2bca55ab93d95f2593dd9aba9cf7213583a50e8da6ca1c14", size = 3878743, upload-time = "2026-11-26T10:37:14.419Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/8e/2e/b60a9165131378bdc8f7803fcbc59e35ff8d76aa0e21c113c765e9656159/openstef-4.9.0.tar.gz", hash = "sha256:2cbf8e61dda08e65a4e025c37bce5c176d7387e7d0efa6b4d60563ff9c2b8704", size = 3849219, upload-time = "2026-12-01T15:02:31.189Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/89/bb/49d970173184d7a3e98297c2fa229fbdd83c62f1ccf60b2ab6a1e47b2793/openstef-4.8.0-py3-none-any.whl", hash = "sha256:8d282bb19f1fe93f3a643cd663e78b0acba60beed2bdfea9eb1cdf518863cc4b", size = 9097, upload-time = "2026-11-26T10:37:06.715Z" },
+    { url = "https://files.pythonhosted.org/packages/06/4d/2a00b4b2ee4b12bc1ae52a99434876c6b9b79097f70c8a744496d3abaa45/openstef-4.9.0-py3-none-any.whl", hash = "sha256:affe6f7fb8146b91219c59053ea94c848e7275b363193e5bf6f478b051fa647e", size = 9097, upload-time = "2026-12-01T15:02:23.892Z" },
 ]
 
 [[package]]
@@ -2051,7 +2051,7 @@ wheels = [
 
 [[package]]
 name = "openstef-core"
-version = "4.8.0"
+version = "4.9.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "joblib" },
@@ -2062,14 +2062,14 @@ dependencies = [
     { name = "pydantic" },
     { name = "pydantic-extra-types" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/48/0e/e8c9d848e71933dc5ab8da46e9645ca2f822ea7e37076da265f4cb79a6d5/openstef_core-4.8.0.tar.gz", hash = "sha256:4c4d4fb1f3fef443bea199ef59f8ae01bae82dd8fb847275f64f5ed1dd5e52e7", size = 62512, upload-time = "2026-11-26T10:37:17.473Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/2f/72/13e37e6ab025631cce81d6a088af3f41f526772b3e52246191464a6c123c/openstef_core-4.9.0.tar.gz", hash = "sha256:f2f5a1ba150d02a444fdb7c3b98cd57332bf2054c5875543139fd1f4084d0993", size = 62513, upload-time = "2026-12-01T15:02:33.598Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6f/d5/0db734c658bc7ab6b676772375f5744a663fca6c12444046be92b76a8fd3/openstef_core-4.8.0-py3-none-any.whl", hash = "sha256:1ed036d1f162b69bae205c06916961093621ef5fee768c1cd96efe92b520dc1a", size = 57977, upload-time = "2026-11-26T10:37:09.284Z" },
+    { url = "https://files.pythonhosted.org/packages/f5/f0/e7fcb77595c983870a574eb9a67284b63d83356149567b48902fd4414b23/openstef_core-4.9.0-py3-none-any.whl", hash = "sha256:4e359a9619a14a2cd1b9f170fa339f6ef17fec0170e3f5e573df2d9f69d7b031", size = 57979, upload-time = "2026-12-01T15:02:26.482Z" },
 ]
 
 [[package]]
 name = "openstef-models"
-version = "4.8.0"
+version = "4.9.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "holidays" },
@@ -2083,9 +2083,9 @@ dependencies = [
     { name = "scipy" },
     { name = "urllib3" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/fc/50/ba8e8345d862ad1b0e7584f5d3cef4a7725b3f8adb0b0915d75c325f4426/openstef_models-4.8.0.tar.gz", hash = "sha256:66fad70a6178718ebc1c69db18e4534380fedec625402904c8b729ef7db89f78", size = 188588, upload-time = "2026-11-26T10:37:20.749Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/de/bf/6fa63c660e811488ea115d4b70d0f4267271950db40020e95c0ab2411fd4/openstef_models-4.9.0.tar.gz", hash = "sha256:d72e42f3ef6621515494869da2007fde484730a0165e534fe3b9d52aff77646f", size = 188584, upload-time = "2026-12-01T15:02:35.998Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/a1/d8/17495f19dda108433ab4c9dba6ccae7ecbcab0e6590d59af52732a9f64d3/openstef_models-4.8.0-py3-none-any.whl", hash = "sha256:8bbe1057438ebad42a06f6a5de834fad0c3b76465ab94054626c6b568e5eaa46", size = 186145, upload-time = "2026-11-26T10:37:12.657Z" },
+    { url = "https://files.pythonhosted.org/packages/c5/ca/bb310e2f8b54b8beb991e2d13a83f7f09e28d27940d55ebbd2d323d11c3e/openstef_models-4.9.0-py3-none-any.whl", hash = "sha256:e10d2703d0869869e31c7253f1a741b12bac81ab3b799d52f9f78120dc812d6b", size = 186145, upload-time = "2026-12-01T15:02:29.575Z" },
 ]
 
 [package.optional-dependencies]
