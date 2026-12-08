@@ -340,19 +340,20 @@ wheels = [
 
 [[package]]
 name = "chronos-forecasting"
-version = "2.3.2"
+version = "3.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "accelerate" },
     { name = "einops" },
     { name = "numpy" },
+    { name = "packaging" },
     { name = "pandas" },
     { name = "torch" },
     { name = "transformers" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/79/0e/f205d4a1841e3740045c40e9e8caeff584937eb561831144ca7b93a29d49/chronos_forecasting-2.3.2.tar.gz", hash = "sha256:910b0891310b74598a937bb9fe8447ea16393bcc2e1ad8d328c1f8099f909201", size = 727068, upload-time = "2026-09-08T14:07:21.477Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/07/f2/72733d041ea3551531bf4519d333305e988c5566bde71fb9da982fe7b307/chronos_forecasting-3.0.0.tar.gz", hash = "sha256:0a2c3b164c4bbd8484d4669e6fa2ae138292a00178091deff47f0974021e0a8e", size = 1280640, upload-time = "2026-12-04T21:26:29.935Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6a/c9/c9e1363d55ac569e9b09b98d66b342ada5530a26624f45ea7e2f9e4131a9/chronos_forecasting-2.3.2-py3-none-any.whl", hash = "sha256:0f0d9a1972f252d6cf584b9fa749bd1b389b3c1cf05a889c4130cb10652c2117", size = 80769, upload-time = "2026-09-08T14:07:20.138Z" },
+    { url = "https://files.pythonhosted.org/packages/8a/83/8907d104e2e80751ce04283b1775a6d2d1a0b8967de6ba51cebd46ae1f92/chronos_forecasting-3.0.0-py3-none-any.whl", hash = "sha256:8d0fada954b4823477ecfe5d06672183083bb6081751541cdc0184afe3894119", size = 179610, upload-time = "2026-12-04T21:26:28.636Z" },
 ]
 
 [[package]]
