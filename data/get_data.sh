@@ -5,7 +5,7 @@
 
 set -euo pipefail
 
-URL="https://alldxpprdstor.blob.core.windows.net/large-content-media/LianderPower.zip"
+URL="https://alldxpprdstor.blob.core.windows.net/large-content-media/LianderPower_v1.1.0%201.zip"
 DEST="data/LianderPower"
 ZIP="data/LianderPower.zip"
 
