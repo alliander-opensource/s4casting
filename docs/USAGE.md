@@ -58,12 +58,16 @@ LPT then trains from scratch on load. During this second stage, the data loader 
 to turn reanalysis in the forecast window into a plausible issued forecast. The supplied
 `checkpoint_500000.pt` is the reference LPT for performance comparisons.
 
-On a Linux machine with `uv`, one allocated CUDA GPU, and AWS credentials with read access to the
-training archive, run both stages from the checkout with the [N1 training script](../scripts/train_n1.sh).
+On a Linux machine with `uv` and one allocated CUDA GPU, run both stages from the checkout with the
+[N1 training script](../scripts/train_n1.sh). The training bundle has no public download location yet,
+so point `N1_BUNDLE_URL` at your copy: an `https://` link that downloads the file directly, an
+`s3://bucket/key` read with your AWS credentials, or a local path.
 
 ```bash
-bash scripts/train_n1.sh
+N1_BUNDLE_URL='https://example.org/icon-eu-n1-training-2020-2024-v1.tar' bash scripts/train_n1.sh
 ```
+
+To fetch the bundle without starting training, run `bash data/get_n1_data.sh` with the same setting.
 
 To log both stages to the W&B project `transformer-scaling`, put your key in the checkout’s
 Git-ignored `.env` on each training server before running the script.
@@ -77,9 +81,9 @@ directory. The generator logs loss and learning rate every 500 steps and at its 
 LPT logs its training loss, validation and benchmark results, and uploads its checkpoints. Without
 a key, the launcher uses local logging. To reuse an existing dotenv file, set `UV_ENV_FILE` to its path.
 
-The first run downloads the 3.64 GB archive `s3://rdai-tst-data/weather/icon-eu-n1-training-2020-2024-v1.tar`
-using boto3. It verifies the archive's SHA-256 and caches the five training years and calibration under
-`out/forecast-weather/`. The forecast/reference pairs come from Dutch grid cells in the
+The first run fetches the 3.64 GB bundle, verifies the SHA-256 of the five training years, and caches
+them with the calibration under `out/forecast-weather/icon-eu-n1-training-2020-2024-v1/`. Later runs reuse
+that cache and need no `N1_BUNDLE_URL`. The forecast/reference pairs come from Dutch grid cells in the
 [DWD ICON-EU archive hosted by Open Climate Fix](https://huggingface.co/datasets/openclimatefix/dwd-icon-eu).
 The script downloads LianderPower and the benchmarks from their public hosts. Each invocation writes a fresh
 generator and LPT checkpoints in a separate run directory, printed before training.
@@ -87,9 +91,10 @@ Set `N1_GENERATOR_CPU=1` to fit the generator on CPU. LPT still uses the GPU ass
 with four microbatches of four samples per update and benchmark batches of 16.
 
 **1. Fit the weather generator, or use an existing calibrated N1 generator.** Start with the prepared
-hourly forecast/reference pairs. The original split used 2020–2024 for fitting and held out 2025 by issue
-date. A pair compares two forecasts for the same valid hour and cell: the original forecast at lead
-7–78 hours, and the 1–6 hour lead from a later run. A single training example covers one run and cell.
+hourly forecast/reference pairs, fetched by `bash data/get_n1_data.sh`. The original split used 2020–2024
+for fitting and held out 2025 by issue date. A pair compares two forecasts for the same valid hour and
+cell: the original forecast at lead 7–78 hours, and the 1–6 hour lead from a later run. A single training
+example covers one run and cell.
 
 | NPZ field | Contents |
 | --- | --- |
@@ -103,8 +108,9 @@ Direct radiation supplies the tenth generated variable. Fit on data that include
 and snow so each variable has a measurable error distribution.
 
 ```bash
-uv run python scripts/train_forecast_weather.py data/nwp_forecasts/_derived/icon_eu_nl_long12_{2020..2024}.npz \
-  --calibration out/forecast-weather/calibration.json --output out/forecast-weather/refit.pt
+pairs=out/forecast-weather/icon-eu-n1-training-2020-2024-v1
+uv run python scripts/train_forecast_weather.py "$pairs"/icon_eu_nl_long12_{2020..2024}.npz \
+  --calibration "$pairs/calibration.json" --output out/forecast-weather/refit.pt
 ```
 
 The calibration describes how weather2026 and STEF50 forecasts historically differed from ICON-EU.
@@ -116,6 +122,9 @@ The JSON has a top-level `calibration` object containing `wind100_per_wind10`, `
 (irradiance divided by 1361 W/m²), and `sources.{weather2026,stef50}.{a,b,rho}`. Each coefficient vector
 follows temperature, total clearness, humidity, wind, cloud, and direct clearness, in that order.
 The original fits used weather from before each benchmark's scoring period.
+The provider fits rest on forecasts that are not open data, so the open copy of the bundle carries
+neutral values for both providers (`a` = 1, `b` = 0, `rho` = 0). A generator packaged with it
+reproduces ICON-EU's own error statistics.
 
 The defaults are 40,000 updates with 2,048 paths per update. The five original training files need
 roughly 20 GB of host RAM for preparation, plus model and minibatch memory. New fits accumulate
@@ -124,12 +133,12 @@ normalization statistics in float64. Existing calibrated generators use the stat
 **2. Train a new LPT.** Use LianderPower 1.1.0, available through `bash data/get_data.sh`.
 `configs/transformer.toml` has the model settings and the 17 weather channels in the same order as
 `checkpoint-transformer.toml`. It reads those channels from the public Croissant release.
-The example uses a previously fitted generator. Set the generator path to `out/forecast-weather/refit.pt`
-to use the output of step 1.
+The example uses the generator from step 1. A generator fitted by the N1 training script is in that
+run's directory, `out/forecast-weather/run-*/forecast_weather.pt`.
 
 ```bash
 uv run python scripts/train.py configs/transformer.toml \
-  --training.forecast_weather.generator=out/forecast-weather/forecast_weather.pt \
+  --training.forecast_weather.generator=out/forecast-weather/refit.pt \
   --training.maximum_steps=4000000 --io.output=out/lpt-n1/
 ```
 

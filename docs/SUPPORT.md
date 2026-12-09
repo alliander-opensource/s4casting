@@ -29,4 +29,4 @@ If you think you've found a potential vulnerability in this project, please see 
 
 ## Contributing a fix
 
-Please see [CONTRIBUTING.md](docs/CONTRIBUTING.md) for how to make a project contribution.
+Please see [CONTRIBUTING.md](CONTRIBUTING.md) for how to make a project contribution.

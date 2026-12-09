@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: Contributors to the s4casting project
 SPDX-License-Identifier: MPL-2.0
 -->
 # DATA SOURCES
-The datasets used in this repository are publicly available open data and are licensed under the **Creative Commons Attribution 4.0 (CC BY 4.0)** license. See [`LICENSES/CC-BY-4.0.txt`](LICENSES/CC-BY-4.0.txt) for details.
+The datasets used in this repository are publicly available open data and are licensed under the **Creative Commons Attribution 4.0 (CC BY 4.0)** license. See [`LICENSES/CC-BY-4.0.txt`](../LICENSES/CC-BY-4.0.txt) for details.
 
 In particular, this repository uses the **Liander Power Dataset**, which is publicly accessible via the 
 [Liander Open Data portal](https://www.liander.nl/over-ons/open-data#lianderpower).
