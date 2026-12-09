@@ -28,6 +28,7 @@ You can install the repo following the installation guide:
 You can find detailed documentation for each component in the following links:
 
 - [Usage](docs/USAGE.md)
+- [N1 onboarding: training with generated forecast weather](docs/N1_ONBOARDING.md)
 - [Data Sources](docs/DATA_SOURCES.md)
 - [Model settings](docs/CONFIGURATION.md)
 - [Evaluation](docs/EVALUATION.md)

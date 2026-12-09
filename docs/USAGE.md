@@ -53,6 +53,9 @@ uv run torchrun --standalone scripts/train.py configs/cpu.toml
 
 ### Train LPT with generated forecast weather (N1)
 
+New to N1? Start with the [N1 onboarding](N1_ONBOARDING.md) and
+[notebook 06](../notebooks/06_forecast_weather_generator.ipynb).
+
 N1 trains two models separately. A diffusion model learns weather forecast errors from archived ICON-EU runs.
 LPT then trains from scratch on load. During this second stage, the data loader uses the frozen weather model
 to turn reanalysis in the forecast window into a plausible issued forecast. The supplied
